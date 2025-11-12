@@ -1,0 +1,8 @@
+- hosts: masters
+  become: yes
+  tasks:
+    - name: Copying the etcd encryption config file 
+      copy: 
+        src: ~/etcd/encryption.yaml
+        dest: ~/etcd/
+        force: yes

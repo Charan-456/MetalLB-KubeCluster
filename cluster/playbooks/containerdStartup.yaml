@@ -1,0 +1,58 @@
+- hosts: all
+  become: yes
+  tasks:
+    - name: copying files to servers
+      copy:
+        src: ~/MetalLB_ansible/cluster/scripts/
+        dest: ~/scripts/
+        force: yes
+        mode: 0700
+    - name: Installing containerd
+      shell:
+        cmd: ~/scripts/containerd.sh
+      notify:
+        - Creating containerd directory
+        - copy the pre existing file to this directory
+        - downloading the runc binary
+        - restarting the service
+    - name: cri ctl installation
+      shell:
+        cmd: ~/scripts/crictlCLI.sh
+    - name: adding kubernetes key
+      apt_key:
+        url:  https://pkgs.k8s.io/core:/stable:/v1.34/deb/Release.key
+        keyring: /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+    - name: add the repository
+      apt_repository:
+        repo: deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.34/deb/ /
+        state: present
+    - name: install kubelet
+      #shell:
+      # cmd:  sudo ~/scripts/kubletInstallation.sh
+      apt:
+        name:
+          - kubelet
+          - kubectl
+          - kubeadm
+        state: present
+    - name: hold kubernetes component from upgrading
+      shell:
+        cmd: apt-mark hold kubectl kubeadm kubelet
+  handlers:
+    - name: Creating containerd directory
+      file:
+        path: /etc/containerd/
+        state: directory
+    - name: copy the pre existing file to this directory
+      copy:
+        src: /etc/containerd/config.toml
+        dest: /etc/containerd/config.toml
+        force: yes
+    - name: downloading the runc binary
+      shell: 
+        cmd: ~/scripts/runc.sh
+    - name: restarting the service
+      systemd:
+        state: restarted
+        name: containerd
+
